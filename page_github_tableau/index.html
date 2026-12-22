@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LipCompoSE: audio-visual examples</title>
+<meta name="description" content="Audio-visual examples of LipCompoSE: speech enhancement by composing pretrained diffusion models at inference time.">
+<style>
+:root { --bg:#ffffff; --band:#eef0f2; --ink:#1b2126; --soft:#5a646c; --line:#d8dcdf; --card:#ffffff; --accent:#1f5fae; --accent-bg:#e9f1fb; --on:#1f5fae; --on-ink:#ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#15191c; --band:#1f2529; --ink:#e8ebed; --soft:#a4aeb5; --line:#343c42; --card:#1a1f23; --accent:#8bbcf3; --accent-bg:#1c2c40; --on:#8bbcf3; --on-ink:#10161c; }
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { background:var(--band); border-bottom:1px solid var(--line); padding:48px 20px 36px; text-align:center; }
+header h1 { font-size:clamp(1.55rem, 3.6vw, 2.25rem); line-height:1.25; margin:0 auto 18px; max-width:40ch; text-wrap:balance; }
+.authors { font-size:1.1rem; margin:0; }
+.affil { color:var(--soft); margin:2px 0 0; }
+.links { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:20px; }
+.links a { color:var(--on-ink); background:var(--ink); text-decoration:none; padding:8px 18px; border-radius:999px; font-weight:600; }
+main { max-width:1000px; margin:0 auto; padding:8px 20px 64px; }
+body.table main { max-width:1200px; }
+h2 { font-size:1.45rem; margin:48px 0 8px; scroll-margin-top:16px; }
+p { margin:0 0 14px; }
+.soft { color:var(--soft); }
+.center { text-align:center; }
+a { color:var(--accent); }
+figure { margin:22px 0 0; }
+figure img { width:100%; height:auto; display:block; background:#fff; border-radius:6px; }
+figcaption { color:var(--soft); font-size:.92rem; margin-top:8px; }
+nav { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
+nav a { color:var(--ink); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:5px 14px; font-size:.95rem; }
+nav a:hover { border-color:var(--ink); }
+sub { font-size:.72em; }
+details { font-size:.92rem; }
+summary { cursor:pointer; color:var(--accent); }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+
+/* table layout: rows = examples, columns = methods */
+.scroll { overflow-x:auto; }
+table.ex { border-collapse:separate; border-spacing:6px 12px; margin:0 -6px; }
+table.ex thead th { font-size:.8rem; line-height:1.25; font-weight:600; text-align:center; vertical-align:bottom; width:94px; padding:4px 2px; border-radius:6px; }
+table.ex thead th.ours { background:var(--accent-bg); }
+table.ex th[scope=row] { text-align:left; vertical-align:top; width:150px; min-width:150px; font-size:.88rem; font-weight:600; line-height:1.35; padding-top:2px; }
+table.ex th[scope=row] span { display:block; font-weight:400; color:var(--soft); }
+table.ex th[scope=row] details { font-weight:400; margin-top:4px; }
+table.ex th[scope=row] details p { margin:4px 0 0; }
+table.ex td { padding:0; vertical-align:top; }
+button.clip { position:relative; display:block; width:94px; padding:0; border:3px solid transparent; border-radius:8px; background:#000; cursor:pointer; overflow:hidden; }
+button.clip.ours { border-color:var(--accent-bg); }
+button.clip[aria-pressed=true] { border-color:var(--accent); }
+button.clip video { display:block; width:100%; aspect-ratio:1; pointer-events:none; }
+button.clip .icon { position:absolute; right:4px; bottom:7px; width:24px; height:24px; border-radius:50%; background:rgba(255,255,255,.88); color:#111; font-size:11px; line-height:24px; text-align:center; }
+button.clip .bar { position:absolute; left:0; bottom:0; height:4px; width:0; background:var(--accent); }
+.spec { font-size:.92rem; display:inline-block; margin-top:4px; }
+
+/* player layout: one video, one button per method */
+article { display:grid; grid-template-columns:300px minmax(0, 1fr); gap:14px 26px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin:16px 0; }
+article h3 { font-size:1rem; margin:0 0 10px; }
+article video { width:100%; aspect-ratio:1; background:#000; border-radius:6px; display:block; }
+.now { margin:8px 0 0; font-size:.95rem; }
+.methods { display:grid; grid-template-columns:1fr 1fr; gap:8px; align-content:start; }
+.methods button { font:inherit; font-size:.95rem; line-height:1.3; text-align:left; padding:8px 11px; min-height:44px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--ink); cursor:pointer; }
+.methods button small { display:block; color:var(--soft); }
+.methods button.ours { background:var(--accent-bg); border-color:var(--accent); }
+.methods button:hover { border-color:var(--ink); }
+.methods button[aria-pressed=true], .methods button[aria-pressed=true] small { background:var(--on); border-color:var(--on); color:var(--on-ink); }
+article details { margin-top:12px; }
+.wide { grid-column:1 / -1; margin-top:0; }
+.wide img { width:100%; min-width:780px; display:block; margin-top:10px; background:#fff; }
+
+ol.refs { padding-left:2.2em; font-size:.95rem; }
+ol.refs li { margin-bottom:6px; }
+ol.refs li::marker { content:"[" counter(list-item) "]  "; }
+footer { border-top:1px solid var(--line); margin-top:48px; padding-top:18px; color:var(--soft); font-size:.92rem; }
+@media (max-width:760px) { article { grid-template-columns:1fr; padding:14px; } header { padding:32px 16px 26px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>LipCompoSE: Audio-Visual Speech Enhancement via Inference-Time Diffusion Model Composition</h1>
+  <p class="authors">Ahmed Traore and Mostafa Sadeghi</p>
+  <p class="affil">Multispeech team, Université de Lorraine, CNRS, Inria, Loria, Nancy, France</p>
+  
+</header>
+<main>
+<h2 id="abstract" class="center">Abstract</h2>
+<p class="center">Audio-visual speech enhancement (AVSE) models are usually trained on paired noisy-clean audio-visual recordings, which are scarce. We show that lip information can instead be added at inference time to a pretrained diffusion-based audio-only speech enhancer, without further training. The difference between the conditional and unconditional scores of a lip-conditioned speech prior, trained with conditioning dropout for classifier-free guidance, estimates the score of a visual likelihood. Adding it to the enhancer&#x27;s score, after aligning the two diffusion processes, yields an approximate sampler for a surrogate target distribution that combines noise robustness learned from audio-only data with lip information learned from clean audio-visual data. On NTCD-TIMIT, the composition improves ESTOI by 0.11 and SI-SDR by 2.42 dB over the underlying audio-only enhancer at the same number of reverse steps. Compared with a jointly trained audio-visual diffusion model with the same visual front-end, at an equal number of network function evaluations, it improves ESTOI by 0.04 and PESQ by 0.03, while reducing the word error rate (WER) from 68.2% to 58.4% with an audio-only recognizer and from 61.3% to 48.4% with Whisper, at the expense of a lower SI-SDR. Substantial intelligibility gains remain on sentences absent from the training corpus. The same visual prior improves four audio-only enhancers trained on different corpora, including a publicly available checkpoint. Our analyses show that visual guidance substantially reduces word deletions and more consistently reduces magnitude-domain errors than complex-STFT errors. The benefits depend on the noise robustness of the underlying enhancer and the reliability of the visual observations.</p>
+<figure>
+  <img src="overview.png" width="2140" height="793" alt="Three ways of using lip information: an unsupervised visual speech prior with a noise model, a supervised audio-visual enhancer, and LipCompoSE, which adds the visual speech prior to a speech enhancer at each reverse step.">
+  <figcaption>Three ways of using lip information. LipCompoSE (c) adds the visual term of the speech prior of (a), weighted by &lambda;<sub>v</sub>, to the score of a pretrained speech enhancer.</figcaption>
+</figure>
+
+<h2 id="examples">Audio-visual examples</h2>
+<p>Compared methods, in the order of Table I of the paper [<a href="#ref-traore">1</a>]. AO-SGMSE is the audio-only speech enhancer alone (SGMSE+ [<a href="#ref-richter">2</a>]). AV-SGMSE has the same backbone with the visual conditioning of AV-SyncDiff [<a href="#ref-avsyncdiff">5</a>], trained jointly on audio-visual data. AV-SyncDiff (NMF) [<a href="#ref-nortier">3</a>&ndash;<a href="#ref-avsyncdiff">5</a>] is unsupervised, with an NMF noise model. AV-Gen [<a href="#ref-avgen">6</a>] and FlowAVSE [<a href="#ref-flowavse">7</a>] are supervised audio-visual models. LipCompoSE<sub>AO</sub> and LipCompoSE<sub>AV</sub> (ours) add the visual speech prior to AO-SGMSE and to AV-SGMSE, respectively.</p>
+<p id="how"></p>
+<nav aria-label="Example groups" id="nav"></nav>
+<div id="app"></div>
+
+<h2 id="references">References</h2>
+<ol class="refs">
+<li id="ref-traore">A. Traore and M. Sadeghi, &ldquo;LipCompoSE: Audio-visual speech enhancement via inference-time diffusion model composition,&rdquo; 2026.</li>
+<li id="ref-richter">J. Richter, S. Welker, J.-M. Lemercier, B. Lay, and T. Gerkmann, &ldquo;Speech enhancement and dereverberation with diffusion-based generative models,&rdquo; <i>IEEE/ACM Trans. Audio, Speech, Lang. Process.</i>, 2023.</li>
+<li id="ref-nortier">B. Nortier, M. Sadeghi, and R. Serizel, &ldquo;Unsupervised speech enhancement with diffusion-based generative models,&rdquo; in <i>Proc. IEEE ICASSP</i>, 2024.</li>
+<li id="ref-ayilo">J.-E. Ayilo, M. Sadeghi, R. Serizel, and X. Alameda-Pineda, &ldquo;Diffusion-based frameworks for unsupervised speech enhancement,&rdquo; arXiv:2601.09931, 2026.</li>
+<li id="ref-avsyncdiff">M. Sadeghi, &ldquo;AV-SyncDiff: Alignment-preserving visually conditioned diffusion for unsupervised audio-visual speech enhancement,&rdquo; under review, 2026.</li>
+<li id="ref-avgen">J. Richter, S. Frintrop, and T. Gerkmann, &ldquo;Audio-visual speech enhancement with score-based generative models,&rdquo; in <i>Proc. ITG Conf. Speech Communication</i>, 2023.</li>
+<li id="ref-flowavse">C. Jung, S. Lee, J.-H. Kim, and J. S. Chung, &ldquo;FlowAVSE: Efficient audio-visual speech enhancement with conditional flow matching,&rdquo; in <i>Proc. Interspeech</i>, 2024.</li>
+</ol>
+
+<footer>
+  <p>The examples come from the test sets of NTCD-TIMIT and TCD-DEMAND (speech and video from TCD-TIMIT) and of LRS3-NTCD (speech and video from LRS3). They are shown for research purposes only. The videos show the mouth region given to our visual speech prior (96&times;96 pixels, enlarged). Utterances last 2.5 to 8 s. AO-SGMSE, AV-SGMSE and LipCompoSE use the average of 4 posterior samples, as in Table I of the paper, except in the right and wrong video example (one sample). All the sounds of one example are set to the same level; nothing else is changed.</p>
+</footer>
+</main>
+<script>
+const LAYOUT = "table", D = [{"id": "typical", "title": "Typical examples", "intro": "For each test set and each input SNR from &minus;5 to +10 dB, the utterance closest to the median of its test set and SNR (ESTOI and Whisper word error rate of our two methods, and their gains over AO-SGMSE and AV-SGMSE), with different speakers and noise types. At 0 dB and above, and on TCD-DEMAND and LRS3-NTCD in general, the words are often already understandable in the noisy input, so the methods differ more in quality than in words.", "cards": [{"id": "typical-1", "set": "NTCD-TIMIT", "snr": "−5 dB", "noise": "babble", "text": "Internal national responsibility now a truism need not be documented.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "typical-2", "set": "NTCD-TIMIT", "snr": "0 dB", "noise": "car", "text": "What obsessions had she picked up during these long nights of talk.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "typical-3", "set": "NTCD-TIMIT", "snr": "+5 dB", "noise": "white", "text": "Don&#x27;t ask me to carry an oily rag like that.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "typical-4", "set": "NTCD-TIMIT", "snr": "+10 dB", "noise": "babble", "text": "This group is secularist and their program tends to be technological.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "typical-5", "set": "TCD-DEMAND", "snr": "−5 dB", "noise": "bus", "text": "Tim takes Sheila to see movies twice a week.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "typical-6", "set": "TCD-DEMAND", "snr": "+5 dB", "noise": "metro", "text": "Do you hear the sleigh bells ringing?", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "typical-7", "set": "LRS3-NTCD", "snr": "−5 dB", "noise": "cafe", "text": "It was faulty and most of the time I had to restart it over and over before it worked.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "typical-8", "set": "LRS3-NTCD", "snr": "+5 dB", "noise": "white", "text": "And they say I want to work in global poverty but what will it mean about my career.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}]}, {"id": "improvements", "title": "Largest improvements", "intro": "For each test set, the utterance with the largest gain of our methods over AV-SGMSE (ESTOI and Whisper word error rate combined). These are the best cases, not typical ones.", "cards": [{"id": "improvements-1", "set": "NTCD-TIMIT", "snr": "−10 dB", "noise": "cafe", "text": "At the base of the rocky hillside they left their horses and climbed on foot.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "improvements-2", "set": "TCD-DEMAND", "snr": "−5 dB", "noise": "street traffic", "text": "When all else fails use force.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "improvements-3", "set": "LRS3-NTCD", "snr": "−5 dB", "noise": "white", "text": "I guess I&#x27;m doing it right now.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}]}, {"id": "failures", "title": "Failure cases", "intro": "For each test set, the utterance with the largest loss against AV-SGMSE (same measure). In these examples, AV-SGMSE recovers more words than our methods.", "cards": [{"id": "failures-1", "set": "NTCD-TIMIT", "snr": "−5 dB", "noise": "car", "text": "For what do the Utopians labor?", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "failures-2", "set": "TCD-DEMAND", "snr": "+5 dB", "noise": "metro", "text": "The easygoing zoologist relaxed throughout the voyage.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}, {"id": "failures-3", "set": "LRS3-NTCD", "snr": "−5 dB", "noise": "babble", "text": "That is what it is to have a domain of expertise.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "audio only"}, {"key": "av-sgmse", "name": "AV-SGMSE", "plain": "AV-SGMSE", "note": "audio-visual"}, {"key": "av-syncdiff-nmf", "name": "AV-SyncDiff (NMF)", "plain": "AV-SyncDiff (NMF)", "note": "audio-visual"}, {"key": "av-gen", "name": "AV-Gen", "plain": "AV-Gen", "note": "audio-visual"}, {"key": "flowavse", "name": "FlowAVSE", "plain": "FlowAVSE", "note": "audio-visual"}, {"key": "lipcompose-ao", "name": "LipCompoSE<sub>AO<\/sub>", "plain": "LipCompoSE-AO", "note": "ours"}, {"key": "lipcompose-av", "name": "LipCompoSE<sub>AV<\/sub>", "plain": "LipCompoSE-AV", "note": "ours"}]}]}, {"id": "video", "title": "Right and wrong video", "intro": "The same noisy utterance (NTCD-TIMIT, 0 dB) enhanced by LipCompoSE<sub>AO<\/sub> with the video of the speaker, then with the video of another speaker saying another sentence (one posterior sample). The video shown is always the right one. With the wrong video, the output is worse than without video.", "cards": [{"id": "video-1", "set": "NTCD-TIMIT", "snr": "0 dB", "noise": "street", "text": "The cowboy&#x27;s humorous name for a cow givin&#x27; milk was a milk pitcher.", "methods": [{"key": "clean", "name": "Clean", "plain": "Clean", "note": "reference"}, {"key": "noisy", "name": "Noisy", "plain": "Noisy", "note": "input"}, {"key": "ao-sgmse", "name": "AO-SGMSE", "plain": "AO-SGMSE", "note": "no video"}, {"key": "wrong-video", "name": "LipCompoSE<sub>AO<\/sub>, wrong video", "plain": "LipCompoSE-AO with a wrong video", "note": "ours"}, {"key": "right-video", "name": "LipCompoSE<sub>AO<\/sub>, right video", "plain": "LipCompoSE-AO with the right video", "note": "ours"}]}]}];
+const el = (t, a = {}, ...c) => { const e = document.createElement(t); for (const k in a) k === "html" ? e.innerHTML = a[k] : k === "class" ? e.className = a[k] : e.setAttribute(k, a[k]); e.append(...c); return e; };
+const app = document.getElementById("app"), nav = document.getElementById("nav"), videos = [];
+const file = (c, m) => `media/${c.id}/${m.key}.mp4`;
+const title = c => `${c.set} \u00b7 ${c.noise} noise \u00b7 ${c.snr}`;
+document.body.className = LAYOUT;
+document.getElementById("how").innerHTML = (LAYOUT === "table"
+  ? "Click a video to play it with the sound of that method, and click again to pause."
+  : "Choose a method: the video plays with its sound. If you change the method, playback continues at the same point.")
+  + " Headphones are recommended. Try to understand the sentence before you open its text.";
+
+function clip(c, m) {
+  const v = el("video", { playsinline: "", preload: "metadata", src: file(c, m) });
+  const icon = el("span", { class: "icon", "aria-hidden": "true" }), bar = el("span", { class: "bar" });
+  icon.textContent = "\u25B6";
+  const b = el("button", { type: "button", class: "clip" + (m.note === "ours" ? " ours" : ""), "aria-pressed": "false", "aria-label": "Play " + m.plain }, v, icon, bar);
+  v.addEventListener("play", () => { videos.forEach(o => { if (o !== v && !o.paused) { o.pause(); o.currentTime = 0; } }); b.setAttribute("aria-pressed", "true"); icon.textContent = "\u275A\u275A"; });
+  v.addEventListener("pause", () => { b.setAttribute("aria-pressed", "false"); icon.textContent = "\u25B6"; });
+  v.addEventListener("ended", () => { v.currentTime = 0; bar.style.width = "0%"; });
+  v.addEventListener("timeupdate", () => { bar.style.width = (v.duration ? 100 * v.currentTime / v.duration : 0) + "%"; });
+  b.addEventListener("click", () => { v.paused ? v.play().catch(() => {}) : v.pause(); });
+  videos.push(v);
+  return b;
+}
+
+function table(s) {
+  const head = el("tr", {}, el("th", { scope: "col" }));
+  s.cards[0].methods.forEach(m => head.append(el("th", { scope: "col", class: m.note === "ours" ? "ours" : "", html: m.name })));
+  const body = el("tbody");
+  for (const c of s.cards) {
+    const row = el("tr", { id: c.id }, el("th", { scope: "row" }, c.set, el("span", {}, `${c.noise} noise, ${c.snr}`),
+      el("details", {}, el("summary", {}, "Sentence"), el("p", { html: c.text })),
+      el("a", { class: "spec", href: `media/${c.id}/spectrograms.png`, target: "_blank", rel: "noopener" }, "Spectrograms")));
+    c.methods.forEach(m => row.append(el("td", {}, clip(c, m))));
+    body.append(row);
+  }
+  return el("div", { class: "scroll" }, el("table", { class: "ex" }, el("thead", {}, head), body));
+}
+
+function player(c) {
+  const v = el("video", { controls: "", playsinline: "", preload: "metadata", src: file(c, c.methods[0]) });
+  videos.push(v);
+  v.addEventListener("play", () => videos.forEach(o => { if (o !== v) o.pause(); }));
+  const now = el("p", { class: "now", "aria-live": "polite", html: "Sound: " + c.methods[0].name });
+  const box = el("div", { class: "methods", role: "group", "aria-label": "Method" }), buttons = [];
+  c.methods.forEach((m, i) => {
+    const b = el("button", { type: "button", "aria-pressed": String(i === 0), class: m.note === "ours" ? "ours" : "", html: m.name + `<small>${m.note}</small>` });
+    b.addEventListener("click", () => {
+      const t = v.ended ? 0 : v.currentTime;
+      buttons.forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+      now.innerHTML = "Sound: " + m.name;
+      v.addEventListener("loadedmetadata", () => { v.currentTime = t; v.play().catch(() => {}); }, { once: true });
+      v.src = file(c, m); v.load();
+    });
+    buttons.push(b); box.append(b);
+  });
+  return el("article", { id: c.id }, el("div", {}, el("h3", {}, title(c)), v, now,
+    el("details", {}, el("summary", {}, "Show the sentence"), el("p", { html: c.text }))), box,
+    el("details", { class: "wide" }, el("summary", {}, "Show the spectrograms"), el("div", { class: "scroll" }, el("img", { src: `media/${c.id}/spectrograms.png`, loading: "lazy", alt: "Spectrograms of every method for this example" }))));
+}
+
+for (const s of D) {
+  nav.append(el("a", { href: "#" + s.id }, s.title));
+  app.append(el("h2", { id: s.id }, s.title), el("p", { class: "soft", html: s.intro }));
+  if (LAYOUT === "table") app.append(table(s));
+  else { const sec = el("section", { "aria-labelledby": s.id }); s.cards.forEach(c => sec.append(player(c))); app.append(sec); }
+}
+</script>
+</body>
+</html>
